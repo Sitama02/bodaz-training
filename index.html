@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<meta name="description" content="سجل حضورك للتمرينات واحسب إجمالي تمريناتك كل شهر.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>متابعة التمرينات الشهرية</title>
+<style>
+:root{--bg:#10151d;--panel:#1a2330;--muted:#9aa8b8;--text:#f4f7fb;--accent:#69d5a5;--line:#2c3949}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#10151d,#172434);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh;padding:24px}
+main{max-width:760px;margin:0 auto}.top{margin:12px 0 24px}.eyebrow{color:var(--accent);font-size:13px;font-weight:bold;letter-spacing:.5px}
+h1{font-size:clamp(25px,5vw,36px);margin:8px 0}.sub{color:var(--muted);line-height:1.7}
+.card{background:rgba(26,35,48,.96);border:1px solid var(--line);border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 12px 30px #0002}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.monthbar button,.actions button{background:#263548;color:var(--text);border:1px solid #3a4b60;border-radius:12px;padding:10px 14px;font-size:16px;cursor:pointer}
+.monthbar button:hover,.actions button:hover{border-color:var(--accent)}
+.monthname{font-size:20px;font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.stat{background:#121b26;border-radius:14px;padding:15px;text-align:center}.num{font-size:30px;font-weight:bold;color:var(--accent)}.stat small{display:block;color:var(--muted);margin-top:5px}
+.progress{height:10px;background:#303d4d;border-radius:20px;overflow:hidden;margin-top:16px}.bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+.calendar-head,.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.calendar-head{color:var(--muted);text-align:center;font-size:12px;margin:18px 0 8px}
+.day{min-height:62px;border:1px solid var(--line);border-radius:12px;background:#121b26;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;font-size:15px}
+.day:disabled{opacity:.22;cursor:default}.day.done{background:#174936;border-color:#2d986e}.day.today{outline:2px solid #d5b66b}.check{font-size:12px;color:var(--accent)}
+.hint{font-size:13px;color:var(--muted);line-height:1.7;margin-top:12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.actions .danger{color:#ffaaaa;border-color:#70434a}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:22px 0}
+@media(max-width:480px){body{padding:14px}.card{padding:15px}.day{min-height:52px}.stats{gap:7px}.stat{padding:12px 5px}.num{font-size:25px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="eyebrow">MY TRAINING TRACKER</div>
+    <h1>متابعة التمرينات</h1>
+    <div class="sub">علّم على كل يوم حضرت فيه تمرين، وهتلاقي إجمالي حضورك محسوب تلقائيًا.</div>
+  </header>
+
+  <section class="card">
+    <div class="monthbar">
+      <button id="prev" aria-label="الشهر السابق">→ السابق</button>
+      <div class="monthname" id="monthLabel"></div>
+      <button id="next" aria-label="الشهر التالي">التالي ←</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num" id="total">0</div><small>تمرين حضرتَه</small></div>
+      <div class="stat"><div class="num" id="remaining">0</div><small>يوم متبقي في الشهر</small></div>
+      <div class="stat"><div class="num" id="rate">0%</div><small>نسبة الحضور</small></div>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+  </section>
+
+  <section class="card">
+    <div style="font-weight:bold;font-size:18px">سجل حضورك</div>
+    <div class="hint">اضغط على اليوم لإضافة تمرين أو إلغاء تسجيله. تقدر تسجل أكثر من تمرين في نفس اليوم بالضغط على اليوم أكثر من مرة.</div>
+    <div class="calendar-head"><span>الأحد</span><span>الإثنين</span><span>الثلاثاء</span><span>الأربعاء</span><span>الخميس</span><span>الجمعة</span><span>السبت</span></div>
+    <div class="calendar" id="calendar"></div>
+  </section>
+
+  <section class="card">
+    <div style="font-weight:bold;margin-bottom:12px">إدارة السجل</div>
+    <div class="actions">
+      <button id="addToday">+ سجّل تمرين النهارده</button>
+      <button id="clear" class="danger">مسح حضور الشهر ده</button>
+    </div>
+    <div class="hint">بياناتك بتتحفظ تلقائيًا على نفس المتصفح والجهاز، وتقدر ترجع لها لما تفتح الصفحة تاني.</div>
+  </section>
+  <footer>سجل التمرينات الشخصي · بياناتك محفوظة على جهازك</footer>
+</main>
+<script>
+const now=new Date();
+let shownYear=now.getFullYear(), shownMonth=now.getMonth();
+const key=(y,m)=>`training-attendance-${y}-${m}`;
+const load=()=>{try{return JSON.parse(localStorage.getItem(key(shownYear,shownMonth))||'{}')}catch{return {}}};
+let attendance=load();
+const months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const save=()=>localStorage.setItem(key(shownYear,shownMonth),JSON.stringify(attendance));
+function render(){
+ document.getElementById('monthLabel').textContent=months[shownMonth]+' '+shownYear;
+ const first=new Date(shownYear,shownMonth,1), days=new Date(shownYear,shownMonth+1,0).getDate();
+ const today=new Date(), isCurrent=shownYear===today.getFullYear()&&shownMonth===today.getMonth();
+ const total=Object.values(attendance).reduce((a,b)=>a+(Number(b)||0),0);
+ document.getElementById('total').textContent=total;
+ document.getElementById('remaining').textContent=isCurrent?days-today.getDate():shownYear<today.getFullYear()||(shownYear===today.getFullYear()&&shownMonth<today.getMonth())?0:days;
+ document.getElementById('rate').textContent=Math.round(total/(days)*100)+'%';
+ document.getElementById('bar').style.width=Math.min(100,total/days*100)+'%';
+ const cal=document.getElementById('calendar');cal.innerHTML='';
+ for(let i=0;i<first.getDay();i++){const blank=document.createElement('div');cal.append(blank)}
+ for(let d=1;d<=days;d++){
+  const count=Number(attendance[d]||0), b=document.createElement('button');
+  b.className='day'+(count?' done':'')+(isCurrent&&d===today.getDate()?' today':'');
+  b.innerHTML=`<span>${d}</span>${count?`<span class="check">✓ ${count}</span>`:'<span class="check">&nbsp;</span>'}`;
+  b.title=count?`عدد التمرينات: ${count}`:'اضغط لإضافة تمرين';
+  b.addEventListener('click',()=>{attendance[d]=count+1;save();render()});
+  b.addEventListener('contextmenu',e=>{e.preventDefault();if(count<=1)delete attendance[d];else attendance[d]=count-1;save();render()});
+  cal.append(b);
+ }
+}
+function shift(n){shownMonth+=n;if(shownMonth<0){shownMonth=11;shownYear--}if(shownMonth>11){shownMonth=0;shownYear++}attendance=load();render()}
+document.getElementById('prev').onclick=()=>shift(-1);
+document.getElementById('next').onclick=()=>shift(1);
+document.getElementById('addToday').onclick=()=>{if(shownYear!==now.getFullYear()||shownMonth!==now.getMonth()){alert('انتقل للشهر الحالي الأول علشان تسجل تمرين النهارده.');return}const d=now.getDate();attendance[d]=(Number(attendance[d])||0)+1;save();render()};
+document.getElementById('clear').onclick=()=>{if(confirm('متأكد إنك عايز تمسح كل حضور الشهر ده؟')){attendance={};save();render()}};
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  });
+}
+</script>
+</body>
+</html>
